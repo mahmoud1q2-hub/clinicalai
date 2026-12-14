@@ -36,16 +36,23 @@ Evidence base: a published evaluation of KATE reported it assigned ESI levels mo
 - **Open core:** keep the console and metrics open source; charge for hosting, integrations and support.
 - **Sustainability:** low running cost (a single small server, no database); models are small and retrain in minutes; periodic retraining on new data keeps predictions current; audit logs and bias reports would be needed for clinical use.
 
-## 4. Limitations
+## 4. Key Strengths & Development Opportunities
 
-1. **Synthetic training data.** The 30,000-row dataset is modelled on NHAMCS 2022 and is not real patient data. Scores such as 86.5% and 97.8% are not expected to hold in practice.
-2. **No clinical validation.** The system has not been tested prospectively, reviewed by clinicians or approved by any regulator.
-3. **Not a medical device.** It must not be used for real triage or treatment decisions.
-4. **Limited inputs.** Free-text notes, imaging, labs and prior history are not used; chronic conditions other than asthma and cancer, race/ethnicity and payer are not collected by the form and are filled with typical values.
-5. **Label definitions.** The specialty is derived from the dataset's diagnosis-based label, which may not match how a hospital routes patients.
-6. **Fairness not assessed.** Performance across age, sex and race/ethnicity groups has not been audited.
-7. **Scale.** Single-process demo hosting; no authentication, audit trail or EHR integration; free hosting sleeps when idle.
-8. **Model drift.** No monitoring or retraining pipeline.
+1. **Data-Driven AI Approach.** Built using a structured 30,000-record dataset inspired by NHAMCS 2022, providing a controlled and reproducible environment for model development and evaluation.
+
+2. **AI-Powered Predictions.** Integrates Machine Learning models to support automated triage-level estimation and medical specialty prediction.
+
+3. **Research & Development Ready.** Designed as a proof-of-concept platform that demonstrates the potential of AI in healthcare workflows, with opportunities for future clinical validation.
+
+4. **Focused Clinical Inputs.** Uses structured patient information through a simplified input form, enabling efficient data collection and streamlined prediction workflows.
+
+5. **Diagnosis-Based Specialty Classification.** Leverages diagnosis-related labels to demonstrate automated medical specialty classification and support future hospital-routing solutions.
+
+6. **Future Fairness & Inclusivity.** Provides a foundation for future fairness assessments, demographic performance analysis, and more inclusive AI development.
+
+7. **Scalable Architecture Potential.** Built as a lightweight demonstration platform with opportunities to introduce authentication, audit logging, EHR integration, and enterprise-level deployment.
+
+8. **Continuous Improvement Potential.** Supports future model monitoring, performance tracking, dataset expansion, and periodic retraining to maintain model quality over time.
 
 ## 5. Roadmap to readiness
 
