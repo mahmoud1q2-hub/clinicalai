@@ -1,0 +1,105 @@
+{% extends "base_app.html" %}
+{% block title %}Dashboard · Clinical AI{% endblock %}
+{% block eyebrow %}EMERGENCY DEPARTMENT / ANALYTICS{% endblock %}
+{% block heading %}ED Triage &amp; Specialty Overview{% endblock %}
+{% block content %}
+{% if not data %}
+<div class="mt-6 rounded-xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-200">Could not find <code>nhamcs_2022_ed_with_specialty_cleaned.csv</code> beside app.py.</div>
+{% else %}
+<section class="flex flex-col justify-between gap-4 py-6 sm:flex-row sm:items-center">
+  <div>
+    <h2 class="text-xl font-bold tracking-tight">Dataset at a glance</h2>
+    <p class="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Aggregates computed directly from the cleaned dataset used to train the triage (Random Forest) and specialty (Extra Trees) models.</p>
+  </div>
+  <a href="/" class="w-fit rounded-xl bg-gradient-to-r from-teal-300 to-cyan-300 px-4 py-3 text-xs font-extrabold tracking-wide text-slate-950 hover:brightness-110">OPEN TRIAGE CONSOLE →</a>
+</section>
+
+{% macro kpi(label, value, sub) %}
+<div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+  <p class="text-[10px] font-bold tracking-[0.16em] text-slate-500">{{ label }}</p>
+  <p class="mt-2 text-2xl font-extrabold text-teal-200">{{ value }}</p>
+  <p class="mt-1 text-xs text-slate-400">{{ sub }}</p>
+</div>
+{% endmacro %}
+<div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+  {{ kpi("TOTAL RECORDS", "{:,}".format(data.total), data.columns ~ " columns · " ~ data.missing ~ " missing values") }}
+  {{ kpi("HIGH ACUITY (L1–2)", "%.1f%%"|format(data.high_acuity_pct), "Immediate + Emergent share") }}
+  {{ kpi("TOP SPECIALTY", data.specialties[0].name, "%.1f%% of visits"|format(data.specialties[0].pct)) }}
+  {{ kpi("MEDIAN AGE", "%.0f"|format(data.median_age), "mean %.1f · %.0f%% female"|format(data.mean_age, data.female_pct)) }}
+</div>
+
+<div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+  <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+    <h3 class="text-sm font-bold">Triage level distribution</h3>
+    <p class="mt-1 text-xs text-slate-400">IMMEDR, 5-tier scale</p>
+    <div class="mt-5 flex items-center gap-5">
+      <div class="relative h-36 w-36 shrink-0 rounded-full" style="background: conic-gradient({{ data.donut }})">
+        <div class="absolute inset-4 grid place-items-center rounded-full bg-slate-900 text-center">
+          <div><b class="block text-lg">{{ "{:,}".format(data.total) }}</b><span class="text-[10px] text-slate-400">visits</span></div>
+        </div>
+      </div>
+      <ul class="grid flex-1 gap-2 text-xs">
+        {% for t in data.triage %}
+        <li class="flex items-center justify-between gap-2 text-slate-300">
+          <span class="flex items-center gap-2"><i class="h-2.5 w-2.5 rounded-full" style="background: {{ t.color }}"></i>L{{ t.level }} {{ t.name }}</span>
+          <b>{{ "%.1f"|format(t.pct) }}%</b>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 xl:col-span-2">
+    <h3 class="text-sm font-bold">Primary specialty routing</h3>
+    <p class="mt-1 text-xs text-slate-400">{{ data.n_specialties }} specialties · share of all visits</p>
+    <div class="mt-4 grid gap-2.5 sm:grid-cols-2 sm:gap-x-8">
+      {% for s in data.specialties %}
+      <div>
+        <div class="mb-1 flex justify-between text-xs text-slate-300"><span>{{ s.name }}</span><b class="text-teal-200">{{ "%.1f"|format(s.pct) }}%</b></div>
+        <div class="h-1.5 rounded-full bg-slate-800"><div class="h-1.5 rounded-full bg-gradient-to-r from-teal-300 to-cyan-300" style="width: {{ s.bar }}%"></div></div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+  <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 xl:col-span-2">
+    <h3 class="text-sm font-bold">Average vitals by triage level</h3>
+    <p class="mt-1 text-xs text-slate-400">How physiology shifts as acuity rises</p>
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full min-w-[520px] text-left text-xs">
+        <thead class="text-[10px] tracking-[0.14em] text-slate-500"><tr class="border-b border-slate-800">
+          <th class="py-2">LEVEL</th><th>AGE</th><th>TEMP °F</th><th>PULSE</th><th>RESP</th><th>SYS BP</th><th>SpO₂ %</th><th>PAIN</th></tr></thead>
+        <tbody class="text-slate-300">
+          {% for v in data.vitals %}
+          <tr class="border-b border-slate-800/60">
+            <td class="py-2.5"><span class="flex items-center gap-2"><i class="h-2.5 w-2.5 rounded-full" style="background: {{ v.color }}"></i>L{{ v.level }} {{ v.name }}</span></td>
+            <td>{{ "%.0f"|format(v.AGE) }}</td><td>{{ "%.1f"|format(v.TEMP) }}</td><td>{{ "%.0f"|format(v.PULSE) }}</td>
+            <td>{{ "%.1f"|format(v.RESPR) }}</td><td>{{ "%.0f"|format(v.BPSYS) }}</td><td>{{ "%.1f"|format(v.POPCT) }}</td><td>{{ "%.1f"|format(v.PAINSCALE) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+    <h3 class="text-sm font-bold">Patient mix</h3>
+    <p class="mt-1 text-xs text-slate-400">Arrival and history prevalence</p>
+    <div class="mt-4 grid grid-cols-2 gap-3 text-xs">
+      <div class="rounded-xl bg-slate-950/60 p-3"><span class="text-slate-400">Arrived by EMS</span><b class="mt-1 block text-lg text-teal-200">{{ "%.1f"|format(data.ems_pct) }}%</b></div>
+      <div class="rounded-xl bg-slate-950/60 p-3"><span class="text-slate-400">Injury-related</span><b class="mt-1 block text-lg text-teal-200">{{ "%.1f"|format(data.injury_pct) }}%</b></div>
+    </div>
+    <p class="mb-2 mt-5 text-[10px] font-bold tracking-[0.16em] text-slate-500">CHRONIC CONDITIONS</p>
+    {% for c in data.chronic[:5] %}
+    <div class="flex justify-between border-b border-slate-800 py-2 text-xs text-slate-300"><span>{{ c.name }}</span><b class="text-teal-200">{{ "%.1f"|format(c.pct) }}%</b></div>
+    {% endfor %}
+  </section>
+</div>
+
+<a href="/performance" class="mt-4 flex items-center justify-between rounded-2xl border border-teal-400/20 bg-teal-400/5 p-4 text-sm hover:bg-teal-400/10">
+  <span><b class="text-teal-200">Model performance</b> <span class="text-slate-400">· accuracy, F1, confusion matrices</span></span><span class="text-teal-300">→</span>
+</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Clinical AI{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-950 font-sans text-slate-100 antialiased">
+    <div class="min-h-screen lg:flex">
+      <aside
+        class="hidden w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900 px-5 py-7 lg:flex"
+      >
+        <div class="mb-12 flex items-center gap-3">
+          <span
+            class="grid h-11 w-11 place-items-center rounded-xl bg-teal-400/10 text-2xl text-teal-300"
+            >✚</span
+          >
+          <div>
+            <b class="block text-sm font-extrabold tracking-wide"
+              >CLINICAL AI</b
+            >
+            <small class="mt-1 block text-[10px] tracking-widest text-slate-400"
+              >NHAMCS · ED ANALYTICS</small
+            >
+          </div>
+        </div>
+        <p
+          class="mb-3 px-2 text-[10px] font-bold tracking-[0.18em] text-slate-500"
+        >
+          WORKSPACE
+        </p>
+        <nav class="grid gap-1.5">
+          {% set items =
+          [('dashboard','/dashboard','◫','Dashboard'),('console','/','▦','Triage
+          console'),('performance','/performance','◔','Model performance')] %}
+          {% for key, href, icon, label in items %}
+          <a
+            href="{{ href }}"
+            class="rounded-xl px-3 py-3 text-sm {% if active == key %}border border-teal-400/20 bg-teal-400/10 font-semibold text-teal-200{% else %}font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200{% endif %}"
+            >{{ icon }} &nbsp; {{ label }}</a
+          >
+          {% endfor %}
+        </nav>
+        <div
+          class="mt-auto border-t border-slate-800 pt-5 text-xs text-slate-400"
+        >
+          <p>
+            <span
+              class="mr-2 inline-block h-2 w-2 rounded-full bg-amber-300"
+            ></span
+            >Triage
+          </p>
+        </div>
+      </aside>
+
+      <main class="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        <nav class="mb-4 flex gap-2 overflow-x-auto lg:hidden">
+          {% for key, href, icon, label in items %}
+          <a
+            href="{{ href }}"
+            class="whitespace-nowrap rounded-lg border px-3 py-2 text-xs {% if active == key %}border-teal-400/30 bg-teal-400/10 text-teal-200{% else %}border-slate-800 text-slate-400{% endif %}"
+            >{{ label }}</a
+          >
+          {% endfor %}
+        </nav>
+        <header
+          class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5"
+        >
+          <div>
+            <p class="text-[10px] font-bold tracking-[0.18em] text-teal-300">
+              {% block eyebrow %}{% endblock %}
+            </p>
+            <h1 class="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">
+              {% block heading %}{% endblock %}
+            </h1>
+          </div>
+          <div
+            class="rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-[10px] font-bold tracking-wider text-amber-200"
+          >
+            Educational demo · Not a medical device
+          </div>
+        </header>
+        {% block content %}{% endblock %}
+        <footer
+          class="mt-8 rounded-xl border border-amber-300/20 bg-amber-300/5 p-4 text-xs leading-5 text-amber-100/80"
+        >
+          <b>Educational use only.</b> Results come from a cleaned dataset
+          modelled on NHAMCS 2014 To 2022 . Do not use for real patient care.
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

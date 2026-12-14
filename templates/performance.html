@@ -1,0 +1,85 @@
+{% extends "base_app.html" %}
+{% block title %}Model performance · Clinical AI{% endblock %}
+{% block eyebrow %}EMERGENCY DEPARTMENT / MODEL VALIDATION{% endblock %}
+{% block heading %}Model Performance{% endblock %}
+
+{% macro heat(m) %}
+<div class="overflow-x-auto">
+  <table class="w-full border-separate border-spacing-0.5 text-center text-[10px]">
+    <thead><tr><th class="p-1 text-left text-slate-500">TRUE ↓ / PRED →</th>
+      {% for l in m.labels %}<th class="p-1 font-semibold text-slate-400">{{ l }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in m.matrix %}
+      <tr><th class="whitespace-nowrap p-1 text-left font-semibold text-slate-300">{{ row.label }}</th>
+      {% for c in row.cells %}
+        <td class="rounded p-1.5 font-semibold {{ 'text-slate-950' if c.share > 0.55 else 'text-slate-200' }}"
+            style="background: rgba(45,212,191,{{ '%.2f'|format(0.06 + c.share * 0.94) }})" title="{{ c.n }} cases · {{ '%.1f'|format(c.share*100) }}% of true {{ row.label }}">{{ c.n }}</td>
+      {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+{% macro metric(label, value, sub) %}
+<div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+  <p class="text-[10px] font-bold tracking-[0.16em] text-slate-500">{{ label }}</p>
+  <p class="mt-2 text-2xl font-extrabold text-teal-200">{{ value }}</p><p class="mt-1 text-xs text-slate-400">{{ sub }}</p>
+</div>
+{% endmacro %}
+
+{% macro classtable(m) %}
+<div class="overflow-x-auto"><table class="w-full min-w-[420px] text-left text-xs">
+  <thead class="text-[10px] tracking-[0.14em] text-slate-500"><tr class="border-b border-slate-800"><th class="py-2">CLASS</th><th>PRECISION</th><th>RECALL</th><th class="w-1/3">F1</th><th class="text-right">N</th></tr></thead>
+  <tbody class="text-slate-300">
+  {% for r in m.per_class %}
+    <tr class="border-b border-slate-800/60"><td class="py-2">{% if r.color %}<i class="mr-2 inline-block h-2.5 w-2.5 rounded-full" style="background: {{ r.color }}"></i>{% endif %}{{ r.name }}</td>
+      <td>{{ "%.3f"|format(r.precision) }}</td><td>{{ "%.3f"|format(r.recall) }}</td>
+      <td><div class="flex items-center gap-2"><div class="h-1.5 flex-1 rounded-full bg-slate-800"><div class="h-1.5 rounded-full bg-gradient-to-r from-teal-300 to-cyan-300" style="width: {{ '%.1f'|format(r.f1*100) }}%"></div></div><b class="w-10 text-teal-200">{{ "%.3f"|format(r.f1) }}</b></div></td>
+      <td class="text-right text-slate-400">{{ r.support }}</td></tr>
+  {% endfor %}
+  </tbody></table></div>
+{% endmacro %}
+
+{% block content %}
+{% set t = perf.triage %}{% set s = perf.specialty %}{% set d = perf.dataset %}
+{% if not t or not s %}
+<div class="mt-6 rounded-xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-200">Metrics files missing. Run <code>python train_new_model.py</code> to generate <code>synthetic_triage_metrics.json</code> and <code>synthetic_specialty_metrics.json</code>.</div>
+{% else %}
+<section class="flex flex-col justify-between gap-4 py-6 sm:flex-row sm:items-center">
+  <div>
+    <h2 class="text-xl font-bold tracking-tight">Held-out evaluation</h2>
+    <p class="mt-1 max-w-3xl text-sm leading-6 text-slate-400">Both models were trained on the cleaned dataset ({{ "{:,}".format(t.rows_used) }} rows) with a 90/10 split, and scored on {{ "{:,}".format(t.test) }} unseen test rows.</p>
+  </div>
+  {% if d %}<span class="w-fit rounded-full border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] font-semibold tracking-wide text-slate-300">CLEANED DATA · {{ "{:,}".format(d.total) }} RECORDS · {{ d.columns }} COLUMNS</span>{% endif %}
+</section>
+
+<h2 class="mb-3 flex items-center gap-3 text-sm font-bold"><span class="grid h-9 w-9 place-items-center rounded-xl bg-amber-300/10 text-xs font-extrabold text-amber-200">01</span>Triage immediacy · Random Forest</h2>
+<div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+  {{ metric("ACCURACY", "%.1f%%"|format(t.accuracy*100), "top-1 on test set") }}
+  {{ metric("MACRO F1", "%.3f"|format(t.macro_f1), "equal weight per level") }}
+  {{ metric("WEIGHTED F1", "%.3f"|format(t.weighted_f1), "weighted by support") }}
+  {{ metric("CLASSES", t.classes, "%s train / %s test"|format("{:,}".format(t.train), "{:,}".format(t.test))) }}
+</div>
+<div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+  <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/80 p-5"><h3 class="mb-3 text-sm font-bold">Per-level metrics</h3>{{ classtable(t) }}</section>
+  <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/80 p-5"><h3 class="text-sm font-bold">Confusion matrix</h3><p class="mb-3 mt-1 text-xs text-slate-400">Cell shade = share of each true level. Errors sit next to the diagonal (adjacent levels).</p>{{ heat(t) }}</section>
+</div>
+
+<h2 class="mb-3 mt-10 flex items-center gap-3 text-sm font-bold"><span class="grid h-9 w-9 place-items-center rounded-xl bg-sky-400/10 text-xs font-extrabold text-sky-300">02</span>Primary specialty · Extra Trees</h2>
+<div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+  {{ metric("ACCURACY", "%.1f%%"|format(s.accuracy*100), "top-1 on test set") }}
+  {{ metric("MACRO F1", "%.3f"|format(s.macro_f1), "equal weight per specialty") }}
+  {{ metric("WEIGHTED F1", "%.3f"|format(s.weighted_f1), "weighted by support") }}
+  {{ metric("SPECIALTIES", s.classes, "%s train / %s test"|format("{:,}".format(s.train), "{:,}".format(s.test))) }}
+</div>
+<div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+  <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/80 p-5"><h3 class="text-sm font-bold">Per-specialty metrics</h3><p class="mb-3 mt-1 text-xs text-slate-400">Sorted weakest → strongest F1</p>{{ classtable(s) }}</section>
+  <section class="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/80 p-5"><h3 class="mb-3 text-sm font-bold">Confusion matrix</h3>{{ heat(s) }}</section>
+</div>
+
+<section class="mt-4 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 text-xs leading-6 text-slate-400">
+  <b class="text-slate-200">How to read this.</b> {{ t.note }} Inputs are intake-time fields only (vitals, demographics, history, reason for visit); diagnosis and post-intake outcomes are excluded to limit target leakage. The very high scores reflect the synthetic data, so expect lower numbers on real emergency records.
+</section>
+{% endif %}
+{% endblock %}
